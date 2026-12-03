@@ -1,0 +1,16 @@
+# Claves
+.env
+.env.*
+!.env.example
+
+# Datos del negocio (se respaldan aparte)
+*.sqlite3
+*.sqlite3-*
+/media/
+
+# Se generan solos
+.venv/
+__pycache__/
+*.pyc
+/staticfiles/
+*.log

@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load productos %}
+
+{% block contenido %}
+<main class="pagina">
+  <div class="pag-cab">
+    <h1>Productos</h1><span class="esp"></span>
+    {% if admin %}<a class="btn prim peq" href="{% url 'productos:nuevo' %}{% if request.GET.urlencode %}?volver=?{{ request.GET.urlencode|urlencode }}{% endif %}">+ Nuevo producto</a>
+    {% else %}<p>Consulta de productos y precios. Para cambiarlos se necesita el usuario Administrador.</p>{% endif %}
+  </div>
+
+  <form class="filtros" method="get" action="{% url 'productos:inicio' %}" id="filtros">
+    <label class="buscador">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input name="q" data-buscador type="search" placeholder="Buscar productos…" autocomplete="off" value="{{ filtros.q }}">
+    </label>
+    <select class="campo-sel" name="cat" aria-label="Categoría">
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}<option value="{{ c.pk }}"{% if filtros.cat == c.pk|stringformat:'s' %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+    <select class="campo-sel" name="estado" aria-label="Estado">
+      {% for valor, texto in estados %}<option value="{{ valor }}"{% if filtros.estado == valor %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn sec peq">Filtrar</button></noscript>
+  </form>
+
+  <div class="tabla-caja">
+    <table>
+      <thead><tr>
+        <th>Producto</th><th>Categoría</th><th class="num">Precio</th>
+        {% if admin %}<th class="num">Costo</th><th class="num">Margen</th>{% endif %}
+        <th class="num">Stock</th><th>Estado</th>
+      </tr></thead>
+      <tbody>
+        {% for p in productos %}
+        <tr{% if admin %} class="clic" data-href="{% url 'productos:editar' p.pk %}{% if request.GET.urlencode %}?volver=?{{ request.GET.urlencode|urlencode }}{% endif %}"{% endif %}>
+          <td><span class="mini2">{% imagen_producto p %}</span>{% if admin %}<a class="nom enlace-fila" href="{% url 'productos:editar' p.pk %}">{{ p.nombre }}</a>{% else %}<span class="nom">{{ p.nombre }}</span>{% endif %}</td>
+          <td>{{ p.categoria }}</td>
+          <td class="num">{{ p.precio|dinero }}</td>
+          {% if admin %}{% if p.es_plato %}<td class="num">—</td><td class="num">—</td>{% else %}<td class="num">{{ p.costo|dinero }}</td><td class="num">{{ p.margen }}%</td>{% endif %}{% endif %}
+          <td class="num">{% if p.es_combo %}<span title="Combos que alcanzan con el inventario de sus productos">{% if p.disponibles is None %}—{% else %}{{ p.disponibles }}{% endif %}</span>{% elif p.controla_stock %}{{ p.stock }}{% else %}—{% endif %}</td>
+          <td>{% estado_producto p %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if admin %}7{% else %}5{% endif %}" class="vacio-tabla">
+          {% if hay_filtros %}No hay productos con ese filtro.{% elif admin %}Todavía no hay productos. Toca <b>+ Nuevo producto</b> para agregar el primero.{% else %}Todavía no hay productos registrados.{% endif %}
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota-pie">Los productos no se borran: se desactivan para conservar el historial de ventas.</p>
+</main>
+
+{% if form %}
+<div class="velo" id="veloProducto">
+  <form class="modal ancho" role="dialog" aria-modal="true" aria-labelledby="tituloProducto" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <h2 id="tituloProducto">{% if producto %}Editar producto{% else %}Nuevo producto{% endif %}</h2>
+    <div class="cuerpo">
+      {% if form.non_field_errors %}<div class="alerta">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+      {% include 'productos/_campo.html' with f=form.nombre %}
+      {% include 'productos/_campo.html' with f=form.categoria %}
+      <label class="check">{{ form.es_combo }} Es un combo (se arma con otros productos)</label>
+      <div class="combo-caja" id="comboCaja"{% if not form.es_combo.value %} hidden{% endif %}>
+        {{ form.componentes.management_form }}
+        <p class="combo-tit">Productos del combo</p>
+        <div id="comboFilas">
+          {% for f in form.componentes.forms %}{% include 'productos/_componente.html' %}{% endfor %}
+        </div>
+        <button type="button" class="btn sec peq" id="comboAgregar">+ Agregar producto</button>
+        <p class="ayuda">Al venderlo se descuentan del inventario estos productos. El combo no lleva stock propio: alcanza para lo que permita el producto que se acabe primero. Costo del combo: <b id="comboCosto">RD$ 0</b>.</p>
+      </div>
+      <template id="comboVacia">{% with f=form.componentes.empty_form %}{% include 'productos/_componente.html' %}{% endwith %}</template>
+      <div class="campos2">
+        <div>{% include 'productos/_campo.html' with f=form.precio label='Precio de venta (RD$)' %}</div>
+        <div data-no-combo data-inv>{% include 'productos/_campo.html' with f=form.costo label='Costo de compra (RD$)' %}</div>
+        {% if form.stock_inicial %}<div data-no-combo data-inv>{% include 'productos/_campo.html' with f=form.stock_inicial %}</div>{% endif %}
+        <div data-no-combo data-inv>{% include 'productos/_campo.html' with f=form.stock_minimo label='Avisar cuando queden' %}</div>
+      </div>
+      <label for="id_foto">Foto</label>
+      <div class="foto-campo">
+        {% if producto.foto %}<img src="{{ producto.foto.url }}" alt="Foto actual de {{ producto.nombre }}">{% endif %}
+        <div>
+          <input type="file" name="foto" id="id_foto" accept="image/*">
+          {% if producto.foto %}<label class="check"><input type="checkbox" name="foto-clear" id="foto-clear_id"> Quitar la foto</label>{% else %}<p class="ayuda">Opcional. Si no tiene foto se muestra un dibujo.</p>{% endif %}
+        </div>
+      </div>
+      {% for e in form.foto.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+      <div data-no-combo>
+        {% if producto %}<p class="ayuda">Stock actual: <b>{% if producto.controla_stock %}{{ producto.stock }}{% else %}no controlado{% endif %}</b>. Se cambia con entradas y salidas en Inventario.</p>{% endif %}
+        <label class="check">{{ form.controla_stock }} Se vende por unidad y lleva inventario (refrescos, agua…)</label>
+        <p class="ayuda">Déjalo sin marcar si es un plato de comida.</p>
+      </div>
+      <label class="check">{{ form.activo }} Activo (aparece para vender)</label>
+      {% if producto %}<p style="margin-top:14px"><a class="btn peligro fino" href="{% url 'productos:eliminar' producto.pk %}{% if volver %}?volver={{ volver|urlencode }}{% endif %}">Eliminar producto</a></p>{% endif %}
+    </div>
+    {{ costos|json_script:'costosProductos' }}
+    <div class="acciones fila2">
+      <a class="btn sec" href="{% url 'productos:inicio' %}{{ volver }}" id="cancelarProducto">Cancelar</a>
+      <button class="btn prim" type="submit">Guardar</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if eliminar %}
+<div class="velo" id="veloProducto">
+  <form class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloEliminar" method="post" action="{% url 'productos:eliminar' producto.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <h2 id="tituloEliminar">Eliminar producto</h2>
+    <div class="cuerpo">
+      {% if motivo %}
+      <div class="alerta">No se puede eliminar. {{ motivo }}</div>
+      {% else %}
+      <p class="mmetodo">Se elimina <b>{{ producto.nombre }}</b>{% if producto.controla_stock and producto.stock %} junto con sus {{ producto.stock }} unidades y sus movimientos de inventario{% endif %}. Úsalo solo para productos creados por error. No se puede deshacer.</p>
+      {% endif %}
+    </div>
+    <div class="acciones fila2">
+      <a class="btn sec" href="{% url 'productos:editar' producto.pk %}{% if volver %}?volver={{ volver|urlencode }}{% endif %}" id="cancelarProducto">Volver</a>
+      {% if not motivo %}<button class="btn prim" type="submit">Eliminar</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // filtros: se aplican solos al escribir o cambiar
+  var f = document.getElementById('filtros'), t;
+  f.querySelectorAll('select').forEach(function (s) { s.addEventListener('change', function () { f.submit(); }); });
+  var q = f.querySelector('[name=q]');
+  q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { f.submit(); }, 400); });
+  if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  // toda la fila abre el producto
+  document.querySelectorAll('tr[data-href]').forEach(function (tr) {
+    tr.addEventListener('click', function (e) { if (!e.target.closest('a')) location.href = tr.dataset.href; });
+  });
+  // ventana: Esc o clic fuera cierra
+  var velo = document.getElementById('veloProducto');
+  if (velo) {
+    document.body.classList.add('sin-scroll');
+    var cancelar = document.getElementById('cancelarProducto');
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') location.href = cancelar.href; });
+    velo.addEventListener('mousedown', function (e) { if (e.target === velo) location.href = cancelar.href; });
+    var err = velo.querySelector('.campo-error');
+    if (err) { var i = err.parentNode.querySelector('input,select'); if (i) i.focus(); }
+
+  }
+  // combo: mostrar sus productos y esconder lo que no aplica (stock propio, costo de compra)
+  var esCombo = document.getElementById('id_es_combo');
+  if (esCombo) {
+    var caja = document.getElementById('comboCaja'),
+        filas = document.getElementById('comboFilas'), total = document.getElementById('id_comp-TOTAL_FORMS'),
+        vacia = document.getElementById('comboVacia'), costoTxt = document.getElementById('comboCosto'),
+        costos = JSON.parse(document.getElementById('costosProductos').textContent);
+    function visibles() { return filas.querySelectorAll('.combo-fila:not([hidden])').length; }
+    function agregar() {
+      var n = +total.value;
+      filas.insertAdjacentHTML('beforeend', vacia.innerHTML.replace(/__prefix__/g, n));
+      total.value = n + 1;
+      filas.lastElementChild.querySelector('select').focus();
+    }
+    function calcular() {
+      var s = 0;
+      filas.querySelectorAll('.combo-fila:not([hidden])').forEach(function (f) {
+        var p = f.querySelector('select').value, c = +f.querySelector('input[type=number]').value || 0;
+        if (p && costos[p] !== undefined) s += costos[p] * c;
+      });
+      costoTxt.textContent = 'RD$ ' + Math.round(s).toLocaleString('en-US');
+    }
+    var inv = document.getElementById('id_controla_stock');
+    inv.addEventListener('change', modo);
+    function modo() {
+      var si = esCombo.checked;
+      caja.hidden = !si;
+      velo.querySelectorAll('[data-no-combo]').forEach(function (el) { el.hidden = si || (el.hasAttribute('data-inv') && !inv.checked); });
+      if (si && !visibles()) agregar();
+    }
+    esCombo.addEventListener('change', modo);
+    document.getElementById('comboAgregar').addEventListener('click', agregar);
+    filas.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-quitar]');
+      if (!b) return;
+      var fila = b.closest('.combo-fila');
+      fila.querySelector('input[name$="-DELETE"]').checked = true;
+      fila.hidden = true;
+      calcular();
+    });
+    filas.addEventListener('input', calcular);
+    filas.addEventListener('change', calcular);
+    modo(); calcular();
+  }
+})();
+</script>
+{% endblock %}

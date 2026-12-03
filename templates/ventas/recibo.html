@@ -1,0 +1,66 @@
+{% load productos %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recibo venta #{{ venta.numero }}</title>
+{% include 'ventas/_ticket_estilos.html' %}
+</head>
+<body class="d-{{ CONF.recibo_estilo.diseno }}">
+{% for copia in copias %}
+<section class="ticket">
+  <h1>{{ CONF.nombre|upper }}</h1>
+  {% if CONF.direccion %}<p class="c">{{ CONF.direccion }}</p>{% endif %}
+  {% if CONF.telefono %}<p class="c">Tel. {{ CONF.telefono }}</p>{% endif %}
+  {% if copia %}<p class="copia">{{ copia }}</p>{% endif %}
+  <hr>
+  <div class="f"><span>{{ venta.origen }} · Venta #{{ venta.numero }}</span><span>{{ venta.fecha|date:"d/m/y H:i" }}</span></div>
+  {% if CONF.recibo_mostrar_atendio %}<div class="f"><span>Atendió</span><span>{{ venta.atendio }}</span></div>{% endif %}
+  {% if venta.anulada %}<p class="anulada">VENTA ANULADA</p>{% endif %}
+  <hr>
+  {% for l in venta.lineas.all %}
+  {% if CONF.recibo_estilo.diseno == 'detallado' %}
+  <div class="item"><b>{{ l.nombre }}</b><div class="f"><span>{{ l.cantidad }} x {{ l.precio|dinero }}</span><span>{{ l.importe|dinero }}</span></div></div>
+  {% else %}
+  <div class="f"><span>{{ l.cantidad }} x {{ l.nombre }}</span><span>{{ l.importe|dinero }}</span></div>
+  {% endif %}
+  {% endfor %}
+  <hr>
+  <div class="f"><span>Subtotal</span><span>{{ venta.subtotal|dinero }}</span></div>
+  {% if venta.propina %}<div class="f"><span>Propina legal</span><span>{{ venta.propina|dinero }}</span></div>{% endif %}
+  {% if venta.itbis %}<div class="f"><span>ITBIS</span><span>{{ venta.itbis|dinero }}</span></div>{% endif %}
+  <div class="f t"><span>TOTAL</span><span>{{ venta.total|dinero }}</span></div>
+  <hr>
+  <div class="f"><span>Pago</span><span>{{ venta.metodo }}</span></div>
+  {% if venta.metodo == 'Efectivo' %}
+  <div class="f"><span>Recibido</span><span>{{ venta.recibido|dinero }}</span></div>
+  <div class="f"><span>Cambio</span><span>{{ venta.cambio|dinero }}</span></div>
+  {% elif venta.referencia %}
+  <div class="f"><span>Ref.</span><span>{{ venta.referencia }}</span></div>
+  {% endif %}
+  {% if CONF.recibo_mensaje or CONF.recibo_mostrar_aviso and CONF.recibo_aviso %}<hr>{% endif %}
+  {% if CONF.recibo_mensaje %}<p class="c">{{ CONF.recibo_mensaje }}</p>{% endif %}
+  {% if CONF.recibo_mostrar_aviso and CONF.recibo_aviso %}<p class="c">{{ CONF.recibo_aviso }}</p>{% endif %}
+</section>
+{% endfor %}
+
+  {% if not imprimir and not muestra %}
+  <div class="acciones">
+    {% if dos_copias and separadas %}
+    <button type="button" onclick="location.href='?imprimir=1'">Imprimir las dos copias</button>
+    {% else %}
+    <button type="button" onclick="window.print()">{% if dos_copias %}Imprimir las dos copias{% else %}Imprimir{% endif %}</button>
+    {% endif %}
+    {% if dos_copias %}<button type="button" class="sec" onclick="location.href='?copias=1&imprimir=1'">Solo copia del cliente</button>{% endif %}
+  </div>
+  {% endif %}
+  {% if imprimir %}<script>
+  window.addEventListener('load', function () {
+    window.focus();
+    window.print();  // espera a que se cierre la ventana de impresión
+    {% if siguiente %}// la otra copia va en una impresión aparte para que la impresora corte entre las dos
+    setTimeout(function () { location.replace('{{ siguiente|escapejs }}'); }, 400);{% endif %}
+  });
+  </script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,62 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}{{ TITULO_MODULO }}{% endblock %} · Sazón Cloud</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('comedor_tema')||'claro'}catch(e){}</script>
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+<link rel="stylesheet" href="{% static 'css/sistema.css' %}">
+{% block estilos %}{% endblock %}
+</head>
+<body>
+<header class="topmovil" id="topmovil">
+  <button class="icono" id="btnMenu" aria-label="Abrir menú" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <span class="tm-titulo">{{ TITULO_MODULO }}</span>
+  <span class="tm-marca">Sazón Cloud</span>
+</header>
+
+<div class="app{% block app_clase %} dos{% endblock %}">
+  <aside class="lateral" id="lateral">
+    <a class="logo" href="{% url 'venta_directa:inicio' %}" aria-label="Sazón Cloud">
+      {% include 'marca.html' %}
+    </a>
+    <nav class="menu" aria-label="Módulos">
+      {% for m in MENU %}
+      <a href="{{ m.href }}" title="{{ m.texto }}"{% if m.activo %} class="activo" aria-current="page"{% endif %}><svg viewBox="0 0 24 24">{{ m.icono }}</svg>{{ m.texto }}{% if m.insignia %}<span class="insignia" title="Productos con poco stock">{{ m.insignia }}</span>{% endif %}</a>
+      {% endfor %}
+    </nav>
+    <div class="lateral-pie">
+      <div class="usuario" id="btnUsuario" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+        <span class="avatar"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></span>
+        <span>{{ user.get_full_name|default:user.get_username }}</span>
+        <svg class="flecha" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        <div class="popover" id="popUsuario" hidden>
+          <small>{% if ES_DUENO %}Dueño del sistema{% else %}{{ user.get_username }}{% endif %}</small>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+      <div class="tema">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+        <button id="btnTema" class="interruptor" role="switch" aria-checked="false" aria-label="Cambiar modo claro u oscuro"><span></span></button>
+        <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+      </div>
+    </div>
+  </aside>
+
+  {% block contenido %}{% endblock %}
+</div>
+<div class="fondo-menu" id="fondoMenu"></div>
+
+{% if messages %}
+<div class="aviso" id="aviso" role="status">{% for m in messages %}{{ m }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+{% endif %}
+
+<script src="{% static 'js/base.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

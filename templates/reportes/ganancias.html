@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load productos %}
+
+{% block contenido %}
+<main class="pagina">
+  {% include 'reportes/_cabecera.html' %}
+
+  <div class="filtros">
+    <nav class="pestanas pestanas-enlace" aria-label="Período">
+      <a class="pestana{% if ver == 'semana' %} activo{% endif %}" href="?ver=semana">Semana</a>
+      <a class="pestana{% if ver == 'mes' %} activo{% endif %}" href="?ver=mes">Mes</a>
+    </nav>
+    <div class="periodo">
+      <a class="btn sec peq" href="?ver={{ ver }}&amp;dia={{ anterior|date:'Y-m-d' }}" aria-label="Anterior">‹</a>
+      <span>{% if ver == 'mes' %}{{ desde|date:"F Y" }}{% else %}{{ desde|date:"d/m" }} al {{ hasta|date:"d/m/Y" }}{% endif %}</span>
+      {% if siguiente %}<a class="btn sec peq" href="?ver={{ ver }}&amp;dia={{ siguiente|date:'Y-m-d' }}" aria-label="Siguiente">›</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="cols2">
+    <div class="tarj">
+      <h3>Lo que quedó</h3>
+      <p class="nota">{{ g.n }} venta{{ g.n|pluralize }}</p>
+      <div class="totales" style="padding:0;border:0">
+        <div><span>Vendiste</span><span>{{ g.neto|dinero }}</span></div>
+        <div><span>− Comida para cocinar</span><span>{{ g.comida|dinero }}</span></div>
+        <div><span>− Costo de refrescos y demás vendidos</span><span>{{ g.costo|dinero }}</span></div>
+        <div><span>− Otros gastos</span><span>{{ g.otros|dinero }}</span></div>
+        <div class="total"><span>{% if g.quedo < 0 %}Faltó{% else %}Te quedó{% endif %}</span><span>{% if g.quedo < 0 %}−{% endif %}{{ g.quedo|dinero|cut:'-' }}</span></div>
+      </div>
+    </div>
+    <div class="tarj">
+      <h3>En qué se fue el dinero</h3>
+      <p class="nota">Compras y gastos anotados</p>
+      {% for c in g.por_categoria %}<div class="hbar" style="grid-template-columns:120px 1fr 90px"><span class="t">{{ c.categoria }}</span><span class="pista"><i style="width:{{ c.porc }}%"></i></span><span class="n">{{ c.s|dinero }}</span></div>{% empty %}<p class="nota">No hay compras ni gastos anotados.</p>{% endfor %}
+    </div>
+  </div>
+  {% if ver == 'semana' %}<p class="nota-pie">Un saco de arroz dura varios días: una semana de compras grandes puede salir baja. El mes da la cuenta más exacta.</p>{% endif %}
+  {% if g.propina or g.itbis %}<p class="nota-pie">La propina legal ({{ g.propina|dinero }}) y el ITBIS ({{ g.itbis|dinero }}) se cobran al cliente pero no son ingreso del negocio, por eso no se cuentan aquí.</p>{% endif %}
+</main>
+{% endblock %}

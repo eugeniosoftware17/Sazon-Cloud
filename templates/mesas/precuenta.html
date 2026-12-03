@@ -1,0 +1,34 @@
+{% load productos %}<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-cuenta {{ cuenta.mesa.nombre }}</title>
+{% include 'ventas/_ticket_estilos.html' %}
+</head>
+<body class="d-{{ CONF.recibo_estilo.diseno }}">
+<section class="ticket">
+  <h1>{{ CONF.nombre|upper }}</h1>
+  {% if CONF.direccion %}<p class="c">{{ CONF.direccion }}</p>{% endif %}
+  {% if CONF.telefono %}<p class="c">Tel. {{ CONF.telefono }}</p>{% endif %}
+  <hr>
+  <div class="f"><span>{{ cuenta.mesa.nombre }}</span><span>{% now "d/m/y H:i" %}</span></div>
+  {% if cuenta.mesa.mesera %}<div class="f"><span>Le atiende</span><span>{{ cuenta.mesa.mesera.nombre }}</span></div>{% endif %}
+  <p class="copia">PRE-CUENTA (no es comprobante)</p>
+  <hr>
+  {% for c in cuenta.lineas %}
+  {% if CONF.recibo_estilo.diseno == 'detallado' %}
+  <div class="item"><b>{{ c.producto.nombre }}</b><div class="f"><span>{{ c.cantidad }} x {{ c.producto.precio|dinero }}</span><span>{{ c.importe|dinero }}</span></div></div>
+  {% else %}
+  <div class="f"><span>{{ c.cantidad }} x {{ c.producto.nombre }}</span><span>{{ c.importe|dinero }}</span></div>
+  {% endif %}
+  {% empty %}<p class="c">Sin consumos.</p>{% endfor %}
+  <hr>
+  <div class="f"><span>Subtotal</span><span>{{ cuenta.t.subtotal|dinero }}</span></div>
+  {% if cuenta.t.propina %}<div class="f"><span>Propina legal</span><span>{{ cuenta.t.propina|dinero }}</span></div>{% endif %}
+  {% if cuenta.t.itbis %}<div class="f"><span>ITBIS</span><span>{{ cuenta.t.itbis|dinero }}</span></div>{% endif %}
+  <div class="f t"><span>TOTAL</span><span>{{ cuenta.t.total|dinero }}</span></div>
+</section>
+  {% if imprimir %}<script>window.addEventListener('load', function () { window.focus(); window.print(); });</script>{% endif %}
+</body>
+</html>

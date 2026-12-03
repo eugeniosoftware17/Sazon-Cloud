@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load productos %}
+
+{% block contenido %}
+<main class="pagina">
+  <div class="pag-cab"><h1>Compras y gastos</h1><span class="esp"></span>
+    {% if PUEDE.gastos.editar %}<a class="btn prim peq" href="{% url 'gastos:nuevo' %}?mes={{ mes }}">+ Anotar compra o gasto</a>{% endif %}
+  </div>
+
+  <form class="filtros" method="get" action="{% url 'gastos:inicio' %}">
+    <label for="mes" style="font-weight:600">Mes</label>
+    <input type="month" id="mes" name="mes" class="campo-in" value="{{ mes }}">
+  </form>
+
+  <div class="stats">
+    <div class="stat"><small>Comida para cocinar</small><b>{{ comida|dinero }}</b></div>
+    <div class="stat"><small>Otros gastos</small><b>{{ otros|dinero }}</b></div>
+    <div class="stat oscura"><small>Total de {{ mes_texto }}</small><b>{{ total|dinero }}</b></div>
+  </div>
+
+  <div class="tabla-caja">
+    <table>
+      <thead><tr><th>Fecha</th><th>Qué</th><th>Categoría</th><th>Registró</th><th class="num">Monto</th></tr></thead>
+      <tbody>
+        {% for x in gastos %}
+        <tr{% if PUEDE.gastos.editar %} class="clic" data-href="{% url 'gastos:editar' x.pk %}?mes={{ mes }}"{% endif %}>
+          <td>{{ x.fecha|date:"d/m/Y" }}</td>
+          <td class="nom">{{ x.concepto }}</td>
+          <td>{{ x.categoria }}</td>
+          <td>{{ x.usuario.get_full_name|default:x.usuario.get_username }}</td>
+          <td class="num">{{ x.monto|dinero }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="vacio-tabla">No hay nada anotado este mes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="nota-pie">Los refrescos, el agua y lo demás que se vende por unidad se entran en Inventario, no aquí. Así no se restan dos veces.</p>
+</main>
+
+{% if modo %}
+<div class="velo" id="veloGasto">
+  {% if modo == 'eliminar' %}
+  <form class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloGasto" method="post" action="{% url 'gastos:eliminar' gasto.pk %}">
+    {% csrf_token %}
+    <h2 id="tituloGasto">Eliminar</h2>
+    <div class="cuerpo"><p class="mmetodo">Se elimina <b>{{ gasto.concepto }}</b> ({{ gasto.monto|dinero }}, {{ gasto.fecha|date:"d/m/Y" }}). No se puede deshacer.</p></div>
+    <div class="acciones fila2">
+      <a class="btn sec" href="{% url 'gastos:editar' gasto.pk %}?mes={{ mes }}" data-cerrar>Volver</a>
+      <button class="btn prim" type="submit">Eliminar</button>
+    </div>
+  </form>
+  {% else %}
+  <form class="modal ancho" role="dialog" aria-modal="true" aria-labelledby="tituloGasto" method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <h2 id="tituloGasto">{% if modo == 'nuevo' %}Anotar compra o gasto{% else %}Editar{% endif %}</h2>
+    <div class="cuerpo">
+      {% include 'productos/_campo.html' with f=form.concepto %}
+      <div class="campos2">
+        <div>{% include 'productos/_campo.html' with f=form.monto %}</div>
+        <div>{% include 'productos/_campo.html' with f=form.fecha %}</div>
+      </div>
+      {% include 'productos/_campo.html' with f=form.categoria %}
+      {% if modo == 'editar' %}<p style="margin-top:14px"><a class="btn peligro fino" href="{% url 'gastos:eliminar' gasto.pk %}?mes={{ mes }}">Eliminar</a></p>{% endif %}
+    </div>
+    <datalist id="conceptos">{% for c in conceptos %}<option value="{{ c }}">{% endfor %}</datalist>
+    <div class="acciones fila2">
+      <a class="btn sec" href="{% url 'gastos:inicio' %}?mes={{ mes }}" data-cerrar>Cancelar</a>
+      <button class="btn prim" type="submit">Guardar</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var mes = document.getElementById('mes');
+  mes.addEventListener('change', function () { if (mes.value) mes.form.submit(); });
+  document.querySelectorAll('tr[data-href]').forEach(function (tr) {
+    tr.addEventListener('click', function () { location.href = tr.dataset.href; });
+  });
+  var velo = document.getElementById('veloGasto');
+  if (!velo) return;
+  document.body.classList.add('sin-scroll');
+  var cerrar = velo.querySelector('[data-cerrar]');
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') location.href = cerrar.href; });
+  velo.addEventListener('mousedown', function (e) { if (e.target === velo) location.href = cerrar.href; });
+})();
+</script>
+{% endblock %}

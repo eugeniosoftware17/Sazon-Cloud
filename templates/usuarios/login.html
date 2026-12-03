@@ -1,0 +1,70 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrar · Sazón Cloud</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('comedor_tema')||'claro'}catch(e){}</script>
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+<link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+<body class="pag-login">
+<main class="login">
+  <div class="login-marca">
+    {% include 'marca.html' %}
+  </div>
+
+  <form class="login-caja" method="post" novalidate>
+    {% csrf_token %}
+    <h1>Iniciar sesión</h1>
+    <p class="login-sub">{{ NEGOCIO }}</p>
+
+    {% if form.non_field_errors %}
+    <div class="login-error" role="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+    {% endif %}
+
+    <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+    <div class="login-campo">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+      {{ form.username }}
+    </div>
+    {% for e in form.username.errors %}<p class="login-campo-error">{{ e }}</p>{% endfor %}
+
+    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+    <div class="login-campo">
+      <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      {{ form.password }}
+      <button type="button" class="login-ver" id="verClave" aria-label="Mostrar contraseña" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+    {% for e in form.password.errors %}<p class="login-campo-error">{{ e }}</p>{% endfor %}
+
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn prim login-btn">Entrar</button>
+  </form>
+
+  <div class="login-pie">
+    <div class="tema">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+      <button id="btnTema" class="interruptor" role="switch" aria-checked="false" aria-label="Cambiar modo claro u oscuro"><span></span></button>
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    </div>
+  </div>
+</main>
+<script src="{% static 'js/base.js' %}"></script>
+<script>
+(function () {
+  var b = document.getElementById('verClave'), c = document.getElementById('{{ form.password.id_for_label }}');
+  if (!b || !c) return;
+  b.addEventListener('click', function () {
+    var ver = c.type === 'password';
+    c.type = ver ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(ver));
+    b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  });
+})();
+</script>
+</body>
+</html>

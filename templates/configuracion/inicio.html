@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block contenido %}
+<main class="pagina">
+  <div class="pag-cab">
+    <h1>Configuración</h1><span class="esp"></span>
+    <p>Datos del negocio, cargos que se cobran y lo que sale en el recibo.</p>
+  </div>
+
+  <form method="post" class="config" novalidate id="formConfig">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alerta">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+    <div class="config-cols">
+      <div class="config-campos">
+        <section class="tarj">
+          <h3>Nombre y datos del negocio</h3>
+          <p class="nota">El nombre sale arriba en la factura (recibo) y en la pantalla de entrada.</p>
+          {% include 'productos/_campo.html' with f=form.nombre %}
+          <div class="campos2">
+            <div>{% include 'productos/_campo.html' with f=form.direccion %}</div>
+            <div>{% include 'productos/_campo.html' with f=form.telefono %}</div>
+          </div>
+        </section>
+
+        <section class="tarj">
+          <h3>Cargos de cada venta</h3>
+          <p class="nota">Si desactivas un cargo, deja de cobrarse y no sale en la cuenta ni en el recibo. Las ventas ya hechas no cambian.</p>
+          <div class="config-cargo">
+            <label class="check">{{ form.cobrar_propina }} Cobrar propina legal</label>
+            <div class="config-porc">{{ form.propina_porcentaje }}<span>%</span></div>
+          </div>
+          {% for e in form.propina_porcentaje.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+          <div class="config-cargo">
+            <label class="check">{{ form.cobrar_itbis }} Cobrar ITBIS</label>
+            <div class="config-porc">{{ form.itbis_porcentaje }}<span>%</span></div>
+          </div>
+          {% for e in form.itbis_porcentaje.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+        </section>
+
+        <section class="tarj">
+          <h3>Recibo</h3>
+          <p class="nota">Elige el diseño, el tamaño de la letra, las copias y los textos del recibo. A la derecha ves cómo queda.</p>
+          {% include 'productos/_campo.html' with f=form.recibo_diseno label='Diseño' %}
+          <div class="campos2">
+            <div>{% include 'productos/_campo.html' with f=form.recibo_letra label='Tamaño de letra' %}</div>
+            <div>{% include 'productos/_campo.html' with f=form.recibo_ancho label='Ancho del papel' %}</div>
+          </div>
+          {% include 'productos/_campo.html' with f=form.recibo_margen_derecho label='Margen derecho (mm)' %}
+          <p class="nota">{{ form.recibo_margen_derecho.help_text }} Prueba con <b>Imprimir recibo de prueba</b> (no necesitas guardar antes).</p>
+          <button type="button" class="btn sec peq" id="btnPrueba">Imprimir recibo de prueba</button>
+          <label class="check">{{ form.recibo_imprimir_al_cobrar }} Imprimir el recibo apenas se cobra (sin tocar ningún botón)</label>
+          <label class="check">{{ form.recibo_dos_copias }} Imprimir dos copias: una para el cliente y otra para el negocio</label>
+          <label class="check">{{ form.recibo_copias_separadas }} Imprimir cada copia por separado (la impresora corta entre una y otra)</label>
+          <label class="check">{{ form.recibo_mostrar_atendio }} Mostrar quién atendió</label>
+          {% include 'productos/_campo.html' with f=form.recibo_mensaje %}
+          <label class="check">{{ form.recibo_mostrar_aviso }} Mostrar aviso al pie</label>
+          {% include 'productos/_campo.html' with f=form.recibo_aviso %}
+        </section>
+
+        <section class="tarj">
+          <h3>Impresión directa en la caja</h3>
+          <p class="nota">Para que el recibo salga de inmediato por la <b>impresora predeterminada</b> de Windows, sin la ventana de imprimir, abre el sistema con este acceso en la computadora de la caja.</p>
+          <a class="btn sec peq" href="{% url 'configuracion:acceso_caja' %}" download>Descargar acceso “Sazon Cloud - Caja”</a>
+          <ol class="pasos">
+            <li>En Windows, pon la impresora de recibos como <b>predeterminada</b> (Configuración → Impresoras y escáneres).</li>
+            <li>Descarga el acceso y muévelo al <b>Escritorio</b>. Si Windows pregunta, elige <b>Conservar</b> y luego <b>Ejecutar de todas formas</b>.</li>
+            <li>Abre Sazón Cloud siempre con ese acceso. La primera vez tendrás que iniciar sesión.</li>
+          </ol>
+          <p class="nota">Funciona con Google Chrome o Microsoft Edge. Si abres el sistema de otra forma, se seguirá viendo la ventana de imprimir.</p>
+        </section>
+
+        <div class="filtros">
+          {% if PUEDE.configuracion.editar %}<button type="submit" class="btn prim peq">Guardar cambios</button>
+          <a class="btn sec peq" href="{% url 'configuracion:inicio' %}">Descartar</a>{% else %}<span class="sub">Tu usuario solo puede ver la configuración.</span>{% endif %}
+        </div>
+      </div>
+
+      <aside class="tarj config-vista" aria-label="Vista previa del recibo">
+        <h3>Vista previa del recibo</h3>
+        <p class="nota">Así se verá con una venta de ejemplo de RD$ 300.</p>
+        <iframe class="config-recibo" id="vistaRecibo" title="Vista previa del recibo" src="{% url 'configuracion:muestra_recibo' %}"></iframe>
+      </aside>
+    </div>
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+  var f = document.getElementById('formConfig');
+  var campo = function (n) { return f.elements[n]; };
+  var vista = document.getElementById('vistaRecibo'), base = vista.getAttribute('src'), espera;
+
+  function pintar() {
+    // porcentajes solo se editan si el cargo está activo
+    campo('propina_porcentaje').disabled = !campo('cobrar_propina').checked;
+    campo('itbis_porcentaje').disabled = !campo('cobrar_itbis').checked;
+    campo('recibo_aviso').disabled = !campo('recibo_mostrar_aviso').checked;
+    campo('recibo_copias_separadas').disabled = !campo('recibo_dos_copias').checked;
+
+    // la vista previa es el recibo real, dibujado con lo que está escrito (sin guardar)
+    clearTimeout(espera);
+    espera = setTimeout(function () { vista.src = base + '?' + datosFormulario(); }, 250);
+  }
+  function datosFormulario() {
+    var datos = new URLSearchParams();
+    f.querySelectorAll('input, select, textarea').forEach(function (i) {
+      if (!i.name || i.name === 'csrfmiddlewaretoken' || i.type === 'file') return;
+      if ((i.type === 'checkbox' || i.type === 'radio') && !i.checked) return;
+      datos.append(i.name, i.value);
+    });
+    return datos.toString();
+  }
+  // recibo de prueba por la impresora, con lo que está escrito (sin guardar)
+  document.getElementById('btnPrueba').addEventListener('click', function () {
+    var m = document.getElementById('marcoPrueba'); if (m) m.remove();
+    m = document.createElement('iframe'); m.id = 'marcoPrueba'; m.title = 'Impresión de prueba';
+    m.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+    m.src = base + '?imprimir=1&' + datosFormulario();
+    document.body.appendChild(m);
+  });
+  vista.addEventListener('load', function () {
+    try { vista.style.height = (vista.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) {}
+  });
+  f.addEventListener('input', pintar);
+  f.addEventListener('change', pintar);
+  // los campos desactivados no se envían: se reactivan al guardar para no perder el valor
+  f.addEventListener('submit', function () { f.querySelectorAll('input:disabled').forEach(function (i) { i.disabled = false; }); });
+  pintar();
+})();
+</script>
+{% endblock %}
