@@ -40,3 +40,11 @@ python manage.py createsuperuser
 ## Stack
 - Python 3.12 · Django 5.2 (LTS)
 - SQLite por ahora (cambiar cuando se defina el hosting)
+
+## Catálogo de Productos (opcional)
+Al crear un producto, sugiere nombres con foto del catálogo de Cloud Tech System.
+1. En el panel del catálogo, crea una clave en **Claves de API** y marca COMIDA y BEBIDAS.
+2. En el `.env` pon `CATALOGO_URL` (la dirección del catálogo) y `CATALOGO_API_KEY`, y reinicia el sistema.
+3. Cuando el negocio sube una foto propia, también se manda al catálogo y aparece allá en **Por revisar**.
+
+Sin esos datos, o si el catálogo no responde, los productos se crean como siempre.

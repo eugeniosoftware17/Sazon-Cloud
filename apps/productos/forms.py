@@ -1,5 +1,7 @@
 from django import forms
+from django.db import transaction
 
+from . import catalogo
 from .models import ComboItem, Producto
 
 
@@ -40,6 +42,8 @@ ComponentesFormSet = forms.inlineformset_factory(
 
 class ProductoForm(forms.ModelForm):
     stock_inicial = forms.IntegerField(label='Stock inicial', min_value=0, initial=0, required=False)
+    catalogo = forms.CharField(required=False, widget=forms.HiddenInput)
+    quitar_catalogo = forms.BooleanField(required=False)
 
     class Meta:
         model = Producto
@@ -119,6 +123,15 @@ class ProductoForm(forms.ModelForm):
 
         nuevo = not self.instance.pk
         producto = super().save(commit=False)
+        elegida = catalogo.foto_elegida(self.cleaned_data.get('catalogo'))
+        if 'foto' in self.changed_data and self.cleaned_data.get('foto'):
+            producto.foto_catalogo = ''  # subió una foto propia
+            producto.foto_por_avisar = catalogo.disponible()
+        elif elegida:
+            producto.foto_catalogo = elegida
+            producto.foto = ''
+        elif self.cleaned_data.get('quitar_catalogo'):
+            producto.foto_catalogo = ''
         if nuevo:
             producto.stock = 0
         if producto.es_combo:
@@ -132,8 +145,11 @@ class ProductoForm(forms.ModelForm):
         if nuevo:
             D = Producto.Dibujo
             producto.dibujo = D.PLATO if not producto.controla_stock else D.REFRESCO if producto.categoria.nombre == 'Bebidas' else D.CAJA
+        if not producto.foto:
+            producto.foto_por_avisar = False
         if commit:
             producto.save()
+            transaction.on_commit(catalogo.avisar_fotos)
             producto.componentes.all().delete()
             if producto.es_combo:
                 ComboItem.objects.bulk_create([

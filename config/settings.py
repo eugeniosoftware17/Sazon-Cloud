@@ -134,4 +134,8 @@ LOGOUT_REDIRECT_URL = 'login'
 NEGOCIO_NOMBRE = os.getenv('NEGOCIO_NOMBRE', 'Mi comedor')
 NEGOCIO_DIRECCION = os.getenv('NEGOCIO_DIRECCION', '')
 
+# --- Catálogo de Productos (fotos y nombres listos). Vacío = no se usa -------
+CATALOGO_URL = os.getenv('CATALOGO_URL', '').strip().rstrip('/')
+CATALOGO_API_KEY = os.getenv('CATALOGO_API_KEY', '').strip()
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -123,3 +123,12 @@ a.btn.prim{color:var(--sobre-tinta)}
 
 /* reportes · cambiar de semana o mes */
 .periodo{display:flex;align-items:center;gap:8px;font-weight:600}
+
+/* Sugerencias del Catálogo de Productos al escribir el nombre */
+.catalogo{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}
+.catalogo[hidden],#fotoActual[hidden]{display:none}
+.catalogo p{grid-column:1/-1;color:var(--suave);font-size:13px}
+.catalogo button{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--borde);border-radius:12px;background:var(--panel);font-size:12.5px;font-weight:500;line-height:1.25;text-align:left;overflow-wrap:anywhere}
+.catalogo button:hover{border-color:var(--tinta)}
+.catalogo img,.catalogo .sin-foto{width:100%;height:76px;object-fit:contain;background:#fff;border-radius:8px}
+.catalogo .sin-foto{display:grid;place-items:center;color:#71717a;font-weight:400}

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load productos %}
+{% load productos static %}
 
 {% block contenido %}
 <main class="pagina">
@@ -61,6 +61,8 @@
     <div class="cuerpo">
       {% if form.non_field_errors %}<div class="alerta">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
       {% include 'productos/_campo.html' with f=form.nombre %}
+      {% if usa_catalogo %}{{ form.catalogo }}
+      <div class="catalogo" id="catalogo" data-url="{% url 'productos:catalogo' %}" aria-live="polite" hidden></div>{% endif %}
       {% include 'productos/_campo.html' with f=form.categoria %}
       <label class="check">{{ form.es_combo }} Es un combo (se arma con otros productos)</label>
       <div class="combo-caja" id="comboCaja"{% if not form.es_combo.value %} hidden{% endif %}>
@@ -81,10 +83,11 @@
       </div>
       <label for="id_foto">Foto</label>
       <div class="foto-campo">
-        {% if producto.foto %}<img src="{{ producto.foto.url }}" alt="Foto actual de {{ producto.nombre }}">{% endif %}
+        <img id="fotoActual" {% if producto.foto_url %}src="{{ producto.foto_url }}"{% else %}hidden{% endif %} alt="Foto del producto">
         <div>
           <input type="file" name="foto" id="id_foto" accept="image/*">
-          {% if producto.foto %}<label class="check"><input type="checkbox" name="foto-clear" id="foto-clear_id"> Quitar la foto</label>{% else %}<p class="ayuda">Opcional. Si no tiene foto se muestra un dibujo.</p>{% endif %}
+          {% if producto.foto %}<label class="check"><input type="checkbox" name="foto-clear" id="foto-clear_id"> Quitar la foto</label>{% elif producto.foto_catalogo %}<label class="check"><input type="checkbox" name="quitar_catalogo"> Quitar la foto</label>{% else %}<p class="ayuda">Opcional. Si no tiene foto se muestra un dibujo.</p>{% endif %}
+          {% if usa_catalogo %}<p class="ayuda">La foto que subas también le llega a Cloud Tech System para el catálogo de productos.</p>{% endif %}
         </div>
       </div>
       {% for e in form.foto.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
@@ -128,6 +131,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% if form and usa_catalogo %}<script src="{% static 'js/catalogo.js' %}"></script>{% endif %}
 <script>
 (function () {
   // filtros: se aplican solos al escribir o cambiar

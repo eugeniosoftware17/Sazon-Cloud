@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 
 from apps.usuarios.permisos import puede, requiere
 
+from . import catalogo
 from .forms import ProductoForm
 from .models import Categoria, Producto
 
@@ -49,6 +50,7 @@ def _pagina(request, form=None, producto=None, status=200, eliminar=False, motiv
         'eliminar': eliminar,
         'motivo': motivo,
         'volver': _destino(request),
+        'usa_catalogo': catalogo.disponible(),
         'admin': puede(request.user, 'productos', 'editar'),
     }, status=status)
 
@@ -66,6 +68,18 @@ def _volver(request):
 @requiere('productos')
 def inicio(request):
     return _pagina(request)
+
+
+@requiere('productos', 'editar')
+def buscar_catalogo(request):
+    """Sugerencias con foto mientras se escribe el nombre del producto."""
+    texto = request.GET.get('q', '').strip()[:60]
+    if len(texto) < 2 or not catalogo.disponible():
+        return JsonResponse({'productos': []})
+    try:
+        return JsonResponse({'productos': catalogo.buscar(texto, Categoria.objects.all())})
+    except catalogo.CatalogoError as error:
+        return JsonResponse({'productos': [], 'error': str(error)})
 
 
 @requiere('productos', 'editar')

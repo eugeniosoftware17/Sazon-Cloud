@@ -58,6 +58,9 @@ class Producto(models.Model):
         help_text='Solo cambia el color de las botellas de licor, bolsas y cajas.',
     )
     foto = models.ImageField('foto', upload_to='productos/', blank=True, help_text='Opcional. Si no hay foto se usa el dibujo.')
+    foto_catalogo = models.URLField('foto del catálogo', max_length=300, blank=True, editable=False,
+                                    help_text='Se usa si el producto no tiene una foto propia.')
+    foto_por_avisar = models.BooleanField(default=False, editable=False, help_text='Foto propia que falta mandar al catálogo.')
     activo = models.BooleanField('activo', default=True, help_text='Aparece para vender.')
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
@@ -72,6 +75,10 @@ class Producto(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @property
+    def foto_url(self):
+        return self.foto.url if self.foto else self.foto_catalogo
 
     @property
     def es_plato(self):

@@ -24,6 +24,11 @@ def imagen_producto(p):
     """Foto del producto si tiene; si no, su dibujo."""
     if p.foto:
         return format_html('<img src="{}" alt="" loading="lazy">', p.foto.url)
+    if p.foto_catalogo:
+        # sin internet, o si la foto ya no está en el catálogo, se ve el dibujo
+        return format_html(
+            '<img src="{}" alt="" loading="lazy" onerror="this.outerHTML=this.nextElementSibling.innerHTML"><template>{}</template>',
+            p.foto_catalogo, mark_safe(svg(p.dibujo, p.color)))
     return mark_safe(svg(p.dibujo, p.color))
 
 
