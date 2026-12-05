@@ -27,8 +27,10 @@
   {% for c in cuenta.lineas %}
   <li class="linea">
     <div class="mini">{% imagen_producto c.producto %}</div>
-    <div class="dato"><b>{{ c.producto.nombre }}</b><div class="cant">{% if PUEDE.mesas.editar %}<button type="button" data-menos="{{ c.producto_id }}" aria-label="Quitar uno">−</button>{% endif %}<span>x{{ c.cantidad }}</span>{% if PUEDE.mesas.editar %}<button type="button" data-mas="{{ c.producto_id }}" aria-label="Agregar uno">+</button>{% endif %}{% if c.producto.es_plato %}{% if PUEDE.mesas.editar and PUEDE.precio_comida.editar %}<button type="button" class="pu{% if c.precio_cambiado %} cambiado{% endif %}" data-precio="{{ c.producto_id }}" data-nombre="{{ c.producto.nombre }}" data-actual="{{ c.precio_unitario|floatformat:'0u' }}" data-normal="{{ c.producto.precio|floatformat:'0u' }}" title="Cambiar el precio de este plato">{{ c.precio_unitario|dinero }} c/u{% if c.precio_cambiado %} <s>{{ c.producto.precio|dinero }}</s>{% endif %}</button>{% elif c.precio_cambiado %}<span class="pu cambiado">{{ c.precio_unitario|dinero }} c/u <s>{{ c.producto.precio|dinero }}</s></span>{% endif %}{% endif %}</div></div>
-    <span class="imp">{{ c.importe|dinero }}</span>
+    <div class="dato"><b>{{ c.producto.nombre }}</b><div class="cant">{% if PUEDE.mesas.editar %}<button type="button" data-menos="{{ c.producto_id }}" aria-label="Quitar uno">−</button>{% endif %}<span>x{{ c.cantidad }}</span>{% if PUEDE.mesas.editar %}<button type="button" data-mas="{{ c.producto_id }}" aria-label="Agregar uno">+</button>{% endif %}</div></div>
+    {% if c.producto.es_plato and PUEDE.mesas.editar and PUEDE.precio_comida.editar %}<button type="button" class="imp editable{% if c.precio_cambiado %} cambiado{% endif %}" data-precio="{{ c.producto_id }}" data-nombre="{{ c.producto.nombre }}" data-actual="{{ c.precio_unitario|floatformat:'0u' }}" data-normal="{{ c.producto.precio|floatformat:'0u' }}" title="Toca para cambiar el precio de este plato"><span class="ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>{{ c.importe|dinero }}</span>{% if c.precio_cambiado %}<s>{{ c.importe_normal|dinero }}</s>{% endif %}</button>
+    {% elif c.precio_cambiado %}<span class="imp editable cambiado" style="cursor:default"><span class="ed">{{ c.importe|dinero }}</span></span>
+    {% else %}<span class="imp">{{ c.importe|dinero }}</span>{% endif %}
   </li>
   {% endfor %}
 </ul>

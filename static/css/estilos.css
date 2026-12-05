@@ -87,12 +87,15 @@ kbd{font-family:inherit;font-size:12px;color:var(--suave);border:1px solid var(-
 .cant button{width:24px;height:24px;border-radius:7px;background:var(--panel2);font-weight:700;line-height:1;color:var(--texto)}
 .cant button:hover{background:var(--borde)}
 .linea .imp{font-weight:600;white-space:nowrap}
-/* precio de la comida que se puede cambiar al cobrar */
-.pu{display:inline-flex;gap:6px;align-items:baseline;margin-left:4px;padding:2px 6px;border-radius:6px;font-size:12px;color:var(--suave);background:none;border:1px dashed var(--borde2);cursor:pointer}
-.pu:hover{border-color:var(--suave);color:var(--texto)}
-.pu.cambiado{color:var(--texto);border-style:solid;font-weight:600}
-.pu s{font-weight:400;color:var(--suave)}
-span.pu{cursor:default;border:0;padding:0}
+/* precio de la comida: se toca el importe de la línea para cambiarlo */
+.linea .imp.editable{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:4px 6px;margin:-4px -6px;border-radius:8px;
+  font:inherit;font-weight:600;color:var(--texto);background:none;border:1px dashed var(--borde2);cursor:pointer}
+.linea .imp.editable:hover{background:var(--panel2);border-color:var(--suave)}
+.linea .imp .ed{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.linea .imp .ed svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.linea .imp.cambiado .ed{padding:2px 8px;border-radius:6px;background:var(--tinta);color:var(--sobre-tinta)}
+.linea .imp.cambiado .ed svg{opacity:.8}
+.linea .imp s{font-size:12px;font-weight:400;color:var(--suave)}
 .marca-precio{display:inline-block;margin-left:6px;font-size:12px;color:var(--suave)}
 .marca-precio s{margin-left:2px}
 .cuenta-vacia{padding:34px 20px;text-align:center;color:var(--suave);flex:1}

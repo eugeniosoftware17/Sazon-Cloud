@@ -48,10 +48,11 @@
     const ids = Object.keys(carrito), t = totales();
     $('#lineas').innerHTML = ids.map(id => {
       const p = prod[id], q = carrito[id], cambiado = id in precios;
-      const precio = !p.plato ? '' : CAMBIA_PRECIO
-        ? '<button class="pu' + (cambiado ? ' cambiado' : '') + '" data-precio="' + id + '" title="Cambiar el precio de este plato">' + money(pu(id)) + ' c/u' + (cambiado ? ' <s>' + money(p.p) + '</s>' : '') + '</button>'
-        : '';
-      return '<li class="linea"><div class="mini">' + p.img + '</div><div class="dato"><b>' + esc(p.n) + '</b><div class="cant"><button data-menos="' + id + '" aria-label="Quitar uno">−</button><span>x' + q + '</span><button data-mas="' + id + '" aria-label="Agregar uno">+</button>' + precio + '</div></div><span class="imp">' + money(pu(id) * q) + '</span></li>';
+      const imp = money(pu(id) * q);
+      const importe = p.plato && CAMBIA_PRECIO
+        ? '<button class="imp editable' + (cambiado ? ' cambiado' : '') + '" data-precio="' + id + '" title="Toca para cambiar el precio de este plato"><span class="ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>' + imp + '</span>' + (cambiado ? '<s>' + money(p.p * q) + '</s>' : '') + '</button>'
+        : '<span class="imp">' + imp + '</span>';
+      return '<li class="linea"><div class="mini">' + p.img + '</div><div class="dato"><b>' + esc(p.n) + '</b><div class="cant"><button data-menos="' + id + '" aria-label="Quitar uno">−</button><span>x' + q + '</span><button data-mas="' + id + '" aria-label="Agregar uno">+</button></div></div>' + importe + '</li>';
     }).join('');
     $('#cuentaVacia').hidden = ids.length > 0;
     $('#tSub').textContent = money(t.sub); $('#tProp').textContent = money(t.prop);

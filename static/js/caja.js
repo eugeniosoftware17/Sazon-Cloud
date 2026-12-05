@@ -126,8 +126,8 @@
   function pedirPrecio(o) {
     modal({
       titulo: 'Precio de ' + o.nombre, ok: 'Usar este precio', ancho: 'chico',
-      html: '<p class="mmetodo">Precio normal: <b>' + money(o.normal) + '</b>. El nuevo precio es solo para esta cuenta.</p>' +
-        '<label for="ppPrecio">Cobrar a</label><input id="ppPrecio" type="number" min="1" step="1" inputmode="numeric" value="' + Math.round(o.actual) + '">' +
+      html: '<p class="mmetodo">Precio normal: <b>' + money(o.normal) + '</b> cada uno. El nuevo precio es solo para esta cuenta.</p>' +
+        '<label for="ppPrecio">Cobrar cada uno a</label><input id="ppPrecio" type="number" min="1" step="1" inputmode="numeric" value="' + Math.round(o.actual) + '">' +
         '<p style="margin-top:10px"><button type="button" class="btn sec fino" id="ppNormal">Volver al precio normal</button></p>' +
         '<p class="campo-error" id="ppError" hidden></p>',
       onAbrir(m) {

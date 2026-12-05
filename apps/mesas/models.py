@@ -77,3 +77,7 @@ class Consumo(models.Model):
     @property
     def importe(self):
         return self.precio_unitario * self.cantidad
+
+    @property
+    def importe_normal(self):
+        return self.producto.precio * self.cantidad
