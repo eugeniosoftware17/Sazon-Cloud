@@ -53,7 +53,8 @@ LOCAL_APPS = [
     'apps.configuracion',
 ]
 
-INSTALLED_APPS = DJANGO_APPS + LOCAL_APPS
+# apps.servidor va primero para que su runserver reemplace al de Django
+INSTALLED_APPS = ['apps.servidor'] + DJANGO_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -88,13 +89,31 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # --- Base de datos -----------------------------------------------------------
-# Por ahora SQLite. Cuando se defina el hosting se cambia a PostgreSQL / MySQL.
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / os.getenv('SQLITE_NAME', 'db.sqlite3'),
+# DB_ENGINE=mysql usa los datos DB_* del .env; si no, el archivo SQLite local.
+if os.getenv('DB_ENGINE', 'sqlite').strip().lower() == 'mysql':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.environ['DB_NAME'],
+            'USER': os.environ['DB_USER'],
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '3306'),
+            'CONN_MAX_AGE': 600,  # reutilizar la conexión: abrir una nueva con el hosting tarda ~0.5 s
+            'CONN_HEALTH_CHECKS': True,  # si el hosting la cortó, se abre otra sola en vez de dar error
+            'OPTIONS': {
+                'charset': 'utf8mb4',  # acentos, ñ y emojis
+                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+            },
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / os.getenv('SQLITE_NAME', 'db.sqlite3'),
+        }
+    }
 
 
 # --- Contraseñas -------------------------------------------------------------
@@ -123,6 +142,7 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # --- Login -------------------------------------------------------------------
+SESSION_ENGINE = 'django.contrib.sessions.backends.cached_db'  # la sesión se lee de memoria: una consulta menos por página
 SESSION_COOKIE_NAME = 'comedor_sesion'  # para no mezclarse con otro sistema en el mismo equipo
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'venta_directa:inicio'

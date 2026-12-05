@@ -17,7 +17,16 @@ class _Puede(dict):
 
 
 def comedor(request):
-    """Datos comunes a todas las páginas: configuración del negocio, permisos y menú lateral."""
+    """Datos comunes a todas las páginas: configuración del negocio, permisos y menú lateral.
+
+    Se calcula una sola vez por petición: una pantalla que dibuja varios pedazos (p. ej. Mesas) no repite las consultas.
+    """
+    if not hasattr(request, '_datos_comedor'):
+        request._datos_comedor = _comedor(request)
+    return request._datos_comedor
+
+
+def _comedor(request):
     conf = Configuracion.obtener()
     datos = {'CONF': conf, 'NEGOCIO': conf.nombre}
     if not request.user.is_authenticated:
