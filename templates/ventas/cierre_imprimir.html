@@ -29,6 +29,7 @@
   {% if r.propina %}<div class="f"><span>Propina legal</span><span>{{ r.propina|dinero }}</span></div>{% endif %}
   {% if r.itbis %}<div class="f"><span>ITBIS</span><span>{{ r.itbis|dinero }}</span></div>{% endif %}
   <div class="f"><span>Anuladas ({{ r.anuladas_n }})</span><span>{{ r.anuladas_total|dinero }}</span></div>
+  {% if r.precio_cambiado_n %}<div class="f"><span>Comida a otro precio ({{ r.precio_cambiado_n }})</span><span>{{ r.precio_cambiado_dif|dinero }}</span></div>{% endif %}
   <hr>
   {% for m in r.por_metodo %}<div class="f"><span>{{ m.metodo }} ({{ m.n }})</span><span>{{ m.total|dinero }}</span></div>{% endfor %}
   <hr>

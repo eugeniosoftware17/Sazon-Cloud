@@ -28,6 +28,7 @@
     {% if r.propina or CONF.cobrar_propina %}<div class="stat"><small>Propina legal</small><b>{{ r.propina|dinero }}</b></div>{% endif %}
     {% if r.itbis or CONF.cobrar_itbis %}<div class="stat"><small>ITBIS</small><b>{{ r.itbis|dinero }}</b></div>{% endif %}
     <div class="stat"><small>Anuladas</small><b>{{ r.anuladas_n }}</b><span>{{ r.anuladas_total|dinero }}</span></div>
+    {% if r.precio_cambiado_n %}<div class="stat"><small>Comida a otro precio</small><b>{{ r.precio_cambiado_n }}</b><span>{% if r.precio_cambiado_dif < 0 %}Se cobró {{ r.precio_cambiado_dif|dinero|cut:'-' }} menos{% else %}Se cobró {{ r.precio_cambiado_dif|dinero }} más{% endif %}</span></div>{% endif %}
   </div>
 
   <div class="cols2">

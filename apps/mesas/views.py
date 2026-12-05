@@ -120,6 +120,13 @@ def consumo(request, pk):
 
 @requiere('mesas', 'editar')
 @require_POST
+def precio(request, pk):
+    d = _datos(request)
+    return _accion(request, pk, lambda: servicios.cambiar_precio(pk, d.get('producto'), d.get('precio'), usuario=request.user))
+
+
+@requiere('mesas', 'editar')
+@require_POST
 def liberar(request, pk):
     return _accion(request, pk, lambda: servicios.liberar(pk))
 

@@ -3,7 +3,7 @@ from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 
-from .models import MODULOS
+from .models import ESPECIALES, MODULOS
 from .permisos import guardar_permisos, permisos_de
 
 NIVEL_CHOICES = [('', 'Sin acceso'), ('ver', 'Solo ver'), ('editar', 'Ver y editar')]
@@ -58,6 +58,10 @@ class UsuarioForm(forms.ModelForm):
                 label=nombre, choices=NIVEL_CHOICES, required=False, initial=actuales.get(clave, ''),
                 help_text=editar, disabled=bloqueado, widget=forms.RadioSelect,
             )
+        for clave, nombre, ayuda in ESPECIALES:
+            self.fields[f'esp_{clave}'] = forms.BooleanField(
+                label=nombre, required=False, initial=actuales.get(clave) == 'editar', help_text=ayuda, disabled=bloqueado,
+            )
         if u.pk:
             del self.fields['password1'], self.fields['password2']
             if self.es_el_mismo or self.es_dueno:
@@ -68,6 +72,10 @@ class UsuarioForm(forms.ModelForm):
     @property
     def campos_permiso(self):
         return [(self[f'perm_{c}'], c) for c, _, _ in MODULOS]
+
+    @property
+    def campos_especiales(self):
+        return [self[f'esp_{c}'] for c, _, _ in ESPECIALES]
 
     def clean_username(self):
         nombre = self.cleaned_data['username'].strip()
@@ -96,7 +104,9 @@ class UsuarioForm(forms.ModelForm):
             user.set_password(self.cleaned_data['password1'])
         user.save()
         if not (self.es_dueno or self.es_el_mismo):
-            guardar_permisos(user, {c: self.cleaned_data.get(f'perm_{c}') for c, _, _ in MODULOS})
+            permisos = {c: self.cleaned_data.get(f'perm_{c}') for c, _, _ in MODULOS}
+            permisos.update({c: 'editar' if self.cleaned_data.get(f'esp_{c}') else '' for c, _, _ in ESPECIALES})
+            guardar_permisos(user, permisos)
         return user
 
 

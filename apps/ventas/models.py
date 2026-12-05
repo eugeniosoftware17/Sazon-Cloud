@@ -85,6 +85,8 @@ class LineaVenta(models.Model):
     nombre = models.CharField('producto', max_length=40, help_text='Nombre al momento de vender.')
     cantidad = models.PositiveIntegerField('cantidad')
     precio = models.DecimalField('precio', max_digits=10, decimal_places=2)
+    precio_normal = models.DecimalField('precio normal', max_digits=10, decimal_places=2, null=True, blank=True,
+                                        help_text='Precio del producto al vender. Si es distinto de "precio", se le cambió al cobrar.')
     costo = models.DecimalField('costo', max_digits=10, decimal_places=2, default=0)
 
     class Meta:
@@ -98,3 +100,7 @@ class LineaVenta(models.Model):
     @property
     def importe(self):
         return self.precio * self.cantidad
+
+    @property
+    def precio_cambiado(self):
+        return self.precio_normal is not None and self.precio != self.precio_normal

@@ -2,7 +2,7 @@
 
 from decimal import Decimal, InvalidOperation
 
-from django.db.models import Count, Sum
+from django.db.models import Count, F, Sum
 from django.utils import timezone
 
 from .models import CierreCaja, LineaVenta, Venta
@@ -30,8 +30,14 @@ def resumen_dia(dia):
     for p in top:
         p['porcentaje'] = round(p['cantidad'] / maximo * 100)
 
+    # comida cobrada a otro precio (diferencia negativa = se cobró menos de lo normal)
+    cambiadas = (LineaVenta.objects.filter(venta__in=validas, precio_normal__isnull=False).exclude(precio=F('precio_normal'))
+                 .aggregate(n=Count('pk'), dif=Sum((F('precio') - F('precio_normal')) * F('cantidad'))))
+
     return {
         'dia': dia,
+        'precio_cambiado_n': cambiadas['n'],
+        'precio_cambiado_dif': cambiadas['dif'] or CERO,
         'num_ventas': t['n'],
         'total': total,
         'neto': t['neto'] or CERO,

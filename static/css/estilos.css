@@ -87,6 +87,14 @@ kbd{font-family:inherit;font-size:12px;color:var(--suave);border:1px solid var(-
 .cant button{width:24px;height:24px;border-radius:7px;background:var(--panel2);font-weight:700;line-height:1;color:var(--texto)}
 .cant button:hover{background:var(--borde)}
 .linea .imp{font-weight:600;white-space:nowrap}
+/* precio de la comida que se puede cambiar al cobrar */
+.pu{display:inline-flex;gap:6px;align-items:baseline;margin-left:4px;padding:2px 6px;border-radius:6px;font-size:12px;color:var(--suave);background:none;border:1px dashed var(--borde2);cursor:pointer}
+.pu:hover{border-color:var(--suave);color:var(--texto)}
+.pu.cambiado{color:var(--texto);border-style:solid;font-weight:600}
+.pu s{font-weight:400;color:var(--suave)}
+span.pu{cursor:default;border:0;padding:0}
+.marca-precio{display:inline-block;margin-left:6px;font-size:12px;color:var(--suave)}
+.marca-precio s{margin-left:2px}
 .cuenta-vacia{padding:34px 20px;text-align:center;color:var(--suave);flex:1}
 .cuenta-vacia[hidden]{display:none}
 

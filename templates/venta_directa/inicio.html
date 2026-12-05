@@ -73,6 +73,7 @@
      data-agotado="{% url 'productos:agotado' 0 %}"
      data-precuenta="{% url 'venta_directa:precuenta' %}"
      data-csrf="{{ csrf_token }}"
+     data-cambia-precio="{% if PUEDE.venta_directa.editar and PUEDE.precio_comida.editar %}1{% endif %}"
      data-propina="{{ CONF.tasa_propina|stringformat:'s' }}"
      data-itbis="{{ CONF.tasa_itbis|stringformat:'s' }}"
      data-negocio="{{ CONF.nombre }}"

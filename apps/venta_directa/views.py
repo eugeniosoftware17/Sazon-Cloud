@@ -6,7 +6,7 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from apps.productos.models import Categoria, Producto
 from apps.usuarios.permisos import requiere
-from apps.ventas.servicios import calcular
+from apps.ventas.servicios import VentaError, calcular, leer_precio
 
 
 @requiere('venta_directa')
@@ -23,15 +23,25 @@ def inicio(request):
 @xframe_options_sameorigin  # se imprime desde un marco escondido en la misma página
 @requiere('venta_directa')
 def precuenta(request):
-    """Pre-cuenta de lo que está en pantalla (?p=id:cantidad,id:cantidad). Usa el mismo diseño que el recibo."""
-    pedidos = {}
+    """Pre-cuenta de lo que está en pantalla (?p=id:cantidad[:precio],…). Usa el mismo diseño que el recibo.
+    El precio solo se toma en cuenta para la comida (es lo único a lo que se le puede cambiar)."""
+    pedidos, precios = {}, {}
     for parte in request.GET.get('p', '').split(','):
-        pid, _, cant = parte.partition(':')
+        pid, cant, precio = (parte.split(':') + ['', ''])[:3]
         if pid.isdigit() and cant.isdigit() and int(cant) > 0:
             pedidos[int(pid)] = pedidos.get(int(pid), 0) + int(cant)
-    productos = Producto.objects.in_bulk(list(pedidos))
-    lineas = [SimpleNamespace(producto=productos[pid], cantidad=cant, importe=productos[pid].precio * cant)
-              for pid, cant in pedidos.items() if pid in productos]
+            try:
+                if leer_precio(precio) is not None:
+                    precios[int(pid)] = leer_precio(precio)
+            except VentaError:
+                pass
+    productos = Producto.objects.filter(activo=True).in_bulk(list(pedidos))
+    lineas = []
+    for pid, cant in pedidos.items():
+        if pid in productos:
+            p = productos[pid]
+            unitario = precios[pid] if pid in precios and p.es_plato else p.precio
+            lineas.append(SimpleNamespace(producto=p, cantidad=cant, precio_unitario=unitario, importe=unitario * cant))
     return render(request, 'mesas/precuenta.html', {
         'cuenta': {
             'mesa': SimpleNamespace(nombre='Venta directa', mesera=None),

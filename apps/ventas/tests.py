@@ -48,7 +48,11 @@ class VentasTests(TestCase):
         self.assertEqual(d['alertas'], ['Cerveza (7)'])
 
     def test_precio_lo_pone_el_servidor(self):
+        # a lo que no es comida no se le puede cambiar el precio: un precio colado desde el navegador se rechaza
         r = self.cobrar(lineas=[{'id': self.cerveza.pk, 'cantidad': 1, 'precio': 1}], recibido=192)
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Venta.objects.exists())
+        r = self.cobrar(lineas=[{'id': self.cerveza.pk, 'cantidad': 1}], recibido=192)
         self.assertEqual(Venta.objects.get(pk=r.json()['venta']['id']).total, 192)
 
     def test_no_vende_mas_del_stock(self):

@@ -4,7 +4,7 @@ Los precios y totales SIEMPRE se calculan aquí, en el servidor; lo que manda el
 solo dice qué productos y cuántos.
 """
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
@@ -13,6 +13,7 @@ from apps.configuracion.models import Configuracion
 from apps.inventario.models import Movimiento
 from apps.inventario.servicios import mover
 from apps.productos.models import ComboItem, Producto
+from apps.usuarios.permisos import puede
 
 from .models import LineaVenta, Venta
 
@@ -34,9 +35,28 @@ def calcular(subtotal, conf=None):
     return {'subtotal': subtotal, 'propina': propina, 'itbis': itbis, 'total': subtotal + propina + itbis}
 
 
+PRECIO_MAXIMO = Decimal('1000000')
+
+
+def leer_precio(valor):
+    """Precio escrito por el cajero → Decimal (None si está vacío = precio normal)."""
+    if valor is None or str(valor).strip() == '':
+        return None
+    try:
+        precio = Decimal(str(valor).strip()).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        raise VentaError('Escribe un precio válido.')
+    if not precio.is_finite() or precio < 1:
+        raise VentaError('El precio tiene que ser de RD$ 1 o más.')
+    if precio >= PRECIO_MAXIMO:
+        raise VentaError('Ese precio es demasiado alto. Revísalo.')
+    return precio
+
+
 def _limpiar_lineas(lineas):
-    """[{'id': 3, 'cantidad': 2}, …] → {3: 2, …} sumando repetidos y validando."""
-    cantidades = {}
+    """[{'id': 3, 'cantidad': 2, 'precio': 150}, …] → ({3: 2, …}, {3: Decimal('150'), …}) sumando repetidos y validando.
+    'precio' es opcional: solo viene cuando a la comida se le cambió el precio."""
+    cantidades, precios = {}, {}
     for linea in lineas or []:
         try:
             pid, cant = int(linea['id']), int(linea['cantidad'])
@@ -44,22 +64,46 @@ def _limpiar_lineas(lineas):
             raise VentaError('La cuenta tiene datos inválidos. Recarga la página.')
         if cant <= 0:
             raise VentaError('Las cantidades deben ser mayores que cero.')
+        precio = leer_precio(linea.get('precio'))
+        if pid in cantidades and precios.get(pid) != precio:
+            raise VentaError('Un mismo producto no puede ir con dos precios distintos en la misma cuenta.')
         cantidades[pid] = cantidades.get(pid, 0) + cant
+        if precio is not None:
+            precios[pid] = precio
     if not cantidades:
         raise VentaError('La cuenta está vacía.')
-    return cantidades
+    return cantidades, precios
+
+
+def revisar_precio(producto, precio, usuario):
+    """Solo a la comida, y solo quien tiene el permiso, se le puede cobrar otro precio."""
+    if precio is None or precio == producto.precio:
+        return
+    if not producto.es_plato:
+        raise VentaError(f'A {producto.nombre} no se le puede cambiar el precio: solo a la comida.')
+    if not puede(usuario, 'precio_comida', 'editar'):
+        raise VentaError('Tu usuario no tiene permiso para cambiar el precio de la comida.')
 
 
 @transaction.atomic
-def registrar_venta(*, usuario, lineas, metodo, recibido=None, referencia='', mesa='', mesera=''):
+def registrar_venta(*, usuario, lineas, metodo, recibido=None, referencia='', mesa='', mesera='', precios_revisados=False):
+    """precios_revisados: los precios cambiados ya se autorizaron antes (en Mesas, al ponerlos en la cuenta)."""
     if metodo not in Venta.Metodo.values:
         raise VentaError('Elige un método de pago válido.')
-    cantidades = _limpiar_lineas(lineas)
+    cantidades, precios = _limpiar_lineas(lineas)
 
     productos = {p.pk: p for p in Producto.objects.select_for_update().filter(pk__in=cantidades, activo=True)}
     faltan = set(cantidades) - set(productos)
     if faltan:
         raise VentaError('Uno de los productos ya no está disponible. Recarga la página.')
+    for pid, precio in precios.items():
+        if precio != productos[pid].precio and not productos[pid].es_plato:
+            raise VentaError(f'A {productos[pid].nombre} no se le puede cambiar el precio: solo a la comida.')
+        if not precios_revisados:
+            revisar_precio(productos[pid], precio, usuario)
+
+    def precio_de(pid):
+        return precios.get(pid, productos[pid].precio)
 
     # Los combos se cambian por los productos que los forman: eso es lo que sale del inventario.
     recetas = {}
@@ -97,7 +141,7 @@ def registrar_venta(*, usuario, lineas, metodo, recibido=None, referencia='', me
             return sum((base[i.producto_id].costo * i.cantidad for i in recetas[p.pk]), Decimal('0'))
         return p.costo
 
-    subtotal = sum((productos[pid].precio * cant for pid, cant in cantidades.items()), Decimal('0'))
+    subtotal = sum((precio_de(pid) * cant for pid, cant in cantidades.items()), Decimal('0'))
     t = calcular(subtotal)
 
     if metodo == Venta.Metodo.EFECTIVO:
@@ -117,7 +161,8 @@ def registrar_venta(*, usuario, lineas, metodo, recibido=None, referencia='', me
     )
     LineaVenta.objects.bulk_create([
         LineaVenta(venta=venta, producto=productos[pid], nombre=productos[pid].nombre,
-                   cantidad=cant, precio=productos[pid].precio, costo=costo_de(productos[pid]))
+                   cantidad=cant, precio=precio_de(pid), precio_normal=productos[pid].precio,
+                   costo=costo_de(productos[pid]))
         for pid, cant in cantidades.items()
     ])
 

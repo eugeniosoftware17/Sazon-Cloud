@@ -122,5 +122,27 @@
     });
   }
 
-  w.Caja = { $, $$, money, esc, aviso, modal, confirmar, imprimirUrl, post, cobrar };
+  /* Cambiar el precio de un plato en la cuenta. o: {nombre, actual, normal, onOk(precio | null)}  (null = precio normal) */
+  function pedirPrecio(o) {
+    modal({
+      titulo: 'Precio de ' + o.nombre, ok: 'Usar este precio', ancho: 'chico',
+      html: '<p class="mmetodo">Precio normal: <b>' + money(o.normal) + '</b>. El nuevo precio es solo para esta cuenta.</p>' +
+        '<label for="ppPrecio">Cobrar a</label><input id="ppPrecio" type="number" min="1" step="1" inputmode="numeric" value="' + Math.round(o.actual) + '">' +
+        '<p style="margin-top:10px"><button type="button" class="btn sec fino" id="ppNormal">Volver al precio normal</button></p>' +
+        '<p class="campo-error" id="ppError" hidden></p>',
+      onAbrir(m) {
+        const inp = $('#ppPrecio', m);
+        $('#ppNormal', m).onclick = () => { m.cerrar(); o.onOk(null); };
+        m.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-x=ok]', m).click(); } });
+        setTimeout(() => { inp.focus(); inp.select(); }, 40);
+      },
+      onOk(m) {
+        const v = parseFloat($('#ppPrecio', m).value), err = $('#ppError', m);
+        if (!(v >= 1)) { err.textContent = 'Escribe un precio de RD$ 1 o más.'; err.hidden = false; return; }
+        m.cerrar(); o.onOk(v === o.normal ? null : v);
+      }
+    });
+  }
+
+  w.Caja = { $, $$, money, esc, aviso, modal, confirmar, imprimirUrl, post, cobrar, pedirPrecio };
 })(window);

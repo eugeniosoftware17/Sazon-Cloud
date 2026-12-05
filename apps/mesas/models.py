@@ -54,6 +54,8 @@ class Consumo(models.Model):
     mesa = models.ForeignKey(Mesa, on_delete=models.CASCADE, related_name='consumos')
     producto = models.ForeignKey('productos.Producto', on_delete=models.PROTECT, related_name='consumos_mesa')
     cantidad = models.PositiveIntegerField('cantidad')
+    precio = models.DecimalField('precio especial', max_digits=10, decimal_places=2, null=True, blank=True,
+                                 help_text='Solo comida: precio que se le cobra en esta cuenta. Vacío = precio normal.')
     agregado = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -65,5 +67,13 @@ class Consumo(models.Model):
         return f'{self.cantidad} x {self.producto} ({self.mesa})'
 
     @property
+    def precio_unitario(self):
+        return self.producto.precio if self.precio is None else self.precio
+
+    @property
+    def precio_cambiado(self):
+        return self.precio is not None and self.precio != self.producto.precio
+
+    @property
     def importe(self):
-        return self.producto.precio * self.cantidad
+        return self.precio_unitario * self.cantidad

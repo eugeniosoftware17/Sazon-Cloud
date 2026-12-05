@@ -10,7 +10,7 @@ from django.db.models import Max, Sum
 from django.utils import timezone
 
 from apps.productos.models import Producto, descomponer
-from apps.ventas.servicios import VentaError, registrar_venta
+from apps.ventas.servicios import VentaError, leer_precio, registrar_venta, revisar_precio
 
 from .models import Consumo, Mesa, Mesera
 
@@ -142,6 +142,25 @@ def cambiar_consumo(mesa_id, producto_id, delta, *, usuario):
 
 
 @transaction.atomic
+def cambiar_precio(mesa_id, producto_id, precio, *, usuario):
+    """Precio especial de un plato en esta cuenta (vacío = vuelve al precio normal)."""
+    mesa = _mesa(mesa_id)
+    if not mesa.ocupada:
+        raise MesaError('Primero abre la cuenta.')
+    consumo = Consumo.objects.select_related('producto').filter(mesa=mesa, producto_id=producto_id).first()
+    if consumo is None:
+        raise MesaError('Ese producto ya no está en la cuenta.')
+    try:
+        precio = leer_precio(precio)
+        revisar_precio(consumo.producto, precio, usuario)
+    except VentaError as e:
+        raise MesaError(str(e))
+    consumo.precio = None if precio == consumo.producto.precio else precio
+    consumo.save(update_fields=['precio'])
+    return consumo
+
+
+@transaction.atomic
 def liberar(mesa_id):
     """Descarta los consumos sin cobrarlos y deja la mesa libre."""
     mesa = _mesa(mesa_id)
@@ -156,13 +175,13 @@ def liberar(mesa_id):
 @transaction.atomic
 def cobrar(mesa_id, *, usuario, metodo, recibido=None, referencia=''):
     mesa = _mesa(mesa_id)
-    lineas = [{'id': c.producto_id, 'cantidad': c.cantidad} for c in mesa.consumos.all()]
+    lineas = [{'id': c.producto_id, 'cantidad': c.cantidad, 'precio': c.precio} for c in mesa.consumos.all()]
     if not lineas:
         raise MesaError('La mesa no tiene consumos.')
     try:
         venta, alertas = registrar_venta(usuario=usuario, lineas=lineas, metodo=metodo,
                                          recibido=recibido, referencia=referencia, mesa=mesa.nombre,
-                                         mesera=mesa.mesera.nombre if mesa.mesera else '')
+                                         mesera=mesa.mesera.nombre if mesa.mesera else '', precios_revisados=True)
     except VentaError as e:
         raise MesaError(str(e))
     mesa.consumos.all().delete()

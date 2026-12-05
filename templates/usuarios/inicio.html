@@ -83,6 +83,10 @@
             </tbody>
           </table>
         </div>
+        {% for f in form.campos_especiales %}
+        <label class="check">{{ f }} {{ f.label }}</label>
+        <p class="ayuda" style="margin:0 0 0 30px">{{ f.help_text }}</p>
+        {% endfor %}
       {% endif %}
     </div>
     <div class="acciones fila2">
@@ -123,6 +127,9 @@
         var modulo = r.name.slice(5);
         var nivel = typeof p === 'object' ? (p[modulo] || '') : p;
         r.checked = r.value === nivel;
+      });
+      velo.querySelectorAll('input[type=checkbox][name^="esp_"]').forEach(function (c) {
+        c.checked = b.dataset.plantilla === 'todo';
       });
     });
   });

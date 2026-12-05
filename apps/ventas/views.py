@@ -39,7 +39,7 @@ def cobrar(request):
             metodo=datos.get('metodo'),
             recibido=datos.get('recibido'),
             referencia=datos.get('referencia', ''),
-        )
+        )  # si trae precios cambiados, registrar_venta revisa que sea comida y que el usuario tenga permiso
     except VentaError as e:
         return JsonResponse({'ok': False, 'error': str(e)}, status=400)
     return JsonResponse(respuesta_venta(venta, alertas))

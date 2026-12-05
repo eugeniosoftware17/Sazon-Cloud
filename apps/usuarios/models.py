@@ -14,7 +14,12 @@ MODULOS = [
     ('usuarios', 'Usuarios', 'Crear usuarios, cambiar permisos y contraseñas'),
     ('configuracion', 'Configuración', 'Cambiar datos del negocio, cargos y recibo'),
 ]
-CLAVES = [m[0] for m in MODULOS]
+# Permisos que no son un módulo del menú: se dan o no (se guardan con nivel "editar").
+ESPECIALES = [
+    ('precio_comida', 'Cambiar el precio de la comida al cobrar',
+     'En Venta directa y Mesas puede cobrar un plato a otro precio (más bajo o más alto). Queda marcado en la venta.'),
+]
+CLAVES = [m[0] for m in MODULOS] + [e[0] for e in ESPECIALES]
 
 
 class Permiso(models.Model):
@@ -23,7 +28,7 @@ class Permiso(models.Model):
         EDITAR = 'editar', 'Ver y editar'
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='permisos_modulo')
-    modulo = models.CharField('módulo', max_length=20, choices=[(c, n) for c, n, _ in MODULOS])
+    modulo = models.CharField('módulo', max_length=20, choices=[(c, n) for c, n, _ in MODULOS + ESPECIALES])
     nivel = models.CharField('nivel', max_length=6, choices=Nivel.choices)
 
     class Meta:

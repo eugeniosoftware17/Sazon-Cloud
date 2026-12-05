@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ClaveForm, LoginForm, UsuarioForm
-from .models import MODULOS
+from .models import ESPECIALES, MODULOS
 from .permisos import permisos_de, primera_pantalla, requiere
 
 
@@ -26,6 +26,7 @@ class Salir(auth_views.LogoutView):
 def _pagina(request, form=None, usuario=None, modo='', status=200):
     usuarios = list(User.objects.order_by('-is_active', 'username'))
     nombres = {c: n for c, n, _ in MODULOS}
+    nombres.update({c: 'Cambiar precio de comida' for c, _, _ in ESPECIALES})
     for u in usuarios:
         p = permisos_de(u)
         u.resumen = 'Todo (dueño)' if u.is_superuser else (

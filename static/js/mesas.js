@@ -145,6 +145,11 @@
     const mas = e.target.closest('[data-mas]'), menos = e.target.closest('[data-menos]');
     if (mas) return accion('consumo', { producto: +mas.dataset.mas, delta: 1 });
     if (menos) return accion('consumo', { producto: +menos.dataset.menos, delta: -1 });
+    const pr = e.target.closest('[data-precio]');
+    if (pr) return Caja.pedirPrecio({
+      nombre: pr.dataset.nombre, actual: +pr.dataset.actual, normal: +pr.dataset.normal,
+      onOk(v) { accion('precio', { producto: +pr.dataset.precio, precio: v }); }
+    });
     const met = e.target.closest('[data-metodo]');
     if (met) { metodo = met.dataset.metodo; $$('#cuenta [data-metodo]').forEach(b => b.classList.toggle('activo', b === met)); return; }
     const b = e.target.closest('[data-accion]'); if (!b) return;

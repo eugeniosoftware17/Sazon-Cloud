@@ -10,14 +10,16 @@
 
   const prod = {};
   tarjetas.forEach(t => {
-    prod[t.dataset.id] = { id: t.dataset.id, cat: t.dataset.cat, n: t.dataset.nombre, p: +t.dataset.precio, stock: +t.dataset.stock, img: t.querySelector('.img').innerHTML, el: t };
+    prod[t.dataset.id] = { id: t.dataset.id, cat: t.dataset.cat, n: t.dataset.nombre, p: +t.dataset.precio, stock: +t.dataset.stock, plato: !!t.dataset.plato, img: t.querySelector('.img').innerHTML, el: t };
   });
   let cat = $('.pestana.activo') ? $('.pestana.activo').dataset.cat : null;
-  let carrito = {}, metodo = 'Efectivo';
+  let carrito = {}, precios = {}, metodo = 'Efectivo';  // precios: comida cobrada a otro precio en esta cuenta
+  const CAMBIA_PRECIO = CFG.cambiaPrecio === '1';
+  const pu = id => (id in precios ? precios[id] : prod[id].p);
   const movil = () => window.matchMedia('(max-width:900px)').matches;
 
   function totales() {
-    const sub = Object.keys(carrito).reduce((s, id) => s + prod[id].p * carrito[id], 0);
+    const sub = Object.keys(carrito).reduce((s, id) => s + pu(id) * carrito[id], 0);
     const prop = Math.round(sub * PROPINA), itbis = Math.round(sub * ITBIS);
     return { sub, prop, itbis, total: sub + prop + itbis };
   }
@@ -45,8 +47,11 @@
   function pintarCuenta() {
     const ids = Object.keys(carrito), t = totales();
     $('#lineas').innerHTML = ids.map(id => {
-      const p = prod[id], q = carrito[id];
-      return '<li class="linea"><div class="mini">' + p.img + '</div><div class="dato"><b>' + esc(p.n) + '</b><div class="cant"><button data-menos="' + id + '" aria-label="Quitar uno">−</button><span>x' + q + '</span><button data-mas="' + id + '" aria-label="Agregar uno">+</button></div></div><span class="imp">' + money(p.p * q) + '</span></li>';
+      const p = prod[id], q = carrito[id], cambiado = id in precios;
+      const precio = !p.plato ? '' : CAMBIA_PRECIO
+        ? '<button class="pu' + (cambiado ? ' cambiado' : '') + '" data-precio="' + id + '" title="Cambiar el precio de este plato">' + money(pu(id)) + ' c/u' + (cambiado ? ' <s>' + money(p.p) + '</s>' : '') + '</button>'
+        : '';
+      return '<li class="linea"><div class="mini">' + p.img + '</div><div class="dato"><b>' + esc(p.n) + '</b><div class="cant"><button data-menos="' + id + '" aria-label="Quitar uno">−</button><span>x' + q + '</span><button data-mas="' + id + '" aria-label="Agregar uno">+</button>' + precio + '</div></div><span class="imp">' + money(pu(id) * q) + '</span></li>';
     }).join('');
     $('#cuentaVacia').hidden = ids.length > 0;
     $('#tSub').textContent = money(t.sub); $('#tProp').textContent = money(t.prop);
@@ -67,7 +72,7 @@
       return;
     }
     carrito[id] = actual + n;
-    if (carrito[id] <= 0) delete carrito[id];
+    if (carrito[id] <= 0) { delete carrito[id]; delete precios[id]; }
     pintarCuenta();
   }
 
@@ -80,7 +85,7 @@
 
   function imprimirPrecuenta() {
     // la arma el servidor con el mismo diseño del recibo (Configuración)
-    const p = Object.keys(carrito).map(id => id + ':' + carrito[id]).join(',');
+    const p = Object.keys(carrito).map(id => id + ':' + carrito[id] + (id in precios ? ':' + precios[id] : '')).join(',');
     if (p) window.Caja.imprimirUrl(CFG.precuenta + '?imprimir=1&p=' + encodeURIComponent(p));
   }
 
@@ -88,10 +93,10 @@
     if (!Object.keys(carrito).length) return;
     Caja.cobrar({
       titulo: 'Cobrar venta', total: totales().total, metodo, url: CFG.cobrar, csrf: CFG.csrf,
-      datos: () => ({ lineas: Object.keys(carrito).map(id => ({ id: +id, cantidad: carrito[id] })) }),
+      datos: () => ({ lineas: Object.keys(carrito).map(id => Object.assign({ id: +id, cantidad: carrito[id] }, id in precios ? { precio: precios[id] } : {})) }),
       onListo(res) {
         Object.keys(res.stock || {}).forEach(id => { if (prod[id]) { prod[id].stock = res.stock[id]; pintarTarjeta(prod[id]); } });
-        carrito = {}; panel(false); pintarCuenta();
+        carrito = {}; precios = {}; panel(false); pintarCuenta();
       }
     });
   }
@@ -112,7 +117,7 @@
       .then(r => r.json()).then(res => {
         if (!res.ok) { aviso(res.error || 'No se pudo cambiar.'); return; }
         Object.keys(res.stock).forEach(k => { if (prod[k]) { prod[k].stock = res.stock[k]; pintarTarjeta(prod[k]); } });
-        if (res.agotado && carrito[id]) { delete carrito[id]; pintarCuenta(); }
+        if (res.agotado && carrito[id]) { delete carrito[id]; delete precios[id]; pintarCuenta(); }
         aviso(prod[id].n + (res.agotado ? ': agotado por hoy' : ': disponible otra vez'));
       }).catch(() => aviso('Sin conexión. Inténtalo otra vez.'));
   }
@@ -122,8 +127,15 @@
     if (marcando) marcarAgotado(b.dataset.id); else agregar(b.dataset.id, 1);
   });
   $('#lineas').addEventListener('click', e => {
-    const m = e.target.closest('[data-mas]'), n = e.target.closest('[data-menos]');
+    const m = e.target.closest('[data-mas]'), n = e.target.closest('[data-menos]'), pr = e.target.closest('[data-precio]');
     if (m) agregar(m.dataset.mas, 1); if (n) agregar(n.dataset.menos, -1);
+    if (pr) {
+      const id = pr.dataset.precio;
+      Caja.pedirPrecio({ nombre: prod[id].n, actual: pu(id), normal: prod[id].p, onOk(v) {
+        if (v === null) delete precios[id]; else precios[id] = v;
+        pintarCuenta();
+      } });
+    }
   });
   $('#pestanas').addEventListener('click', e => {
     const b = e.target.closest('.pestana'); if (!b) return;
@@ -131,7 +143,7 @@
     $$('.pestana').forEach(x => { x.classList.toggle('activo', x === b); x.setAttribute('aria-selected', String(x === b)); });
     filtrar();
   });
-  $('#btnVaciar').addEventListener('click', () => { if (!Object.keys(carrito).length) return; carrito = {}; pintarCuenta(); aviso('Cuenta vaciada'); });
+  $('#btnVaciar').addEventListener('click', () => { if (!Object.keys(carrito).length) return; carrito = {}; precios = {}; pintarCuenta(); aviso('Cuenta vaciada'); });
   $('#metodos').addEventListener('click', e => {
     const b = e.target.closest('.metodo'); if (!b) return;
     metodo = b.dataset.metodo; $$('#metodos .metodo').forEach(x => x.classList.toggle('activo', x === b));

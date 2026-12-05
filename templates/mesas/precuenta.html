@@ -18,7 +18,7 @@
   <hr>
   {% for c in cuenta.lineas %}
   {% if CONF.recibo_estilo.diseno == 'detallado' %}
-  <div class="item"><b>{{ c.producto.nombre }}</b><div class="f"><span>{{ c.cantidad }} x {{ c.producto.precio|dinero }}</span><span>{{ c.importe|dinero }}</span></div></div>
+  <div class="item"><b>{{ c.producto.nombre }}</b><div class="f"><span>{{ c.cantidad }} x {{ c.precio_unitario|dinero }}</span><span>{{ c.importe|dinero }}</span></div></div>
   {% else %}
   <div class="f"><span>{{ c.cantidad }} x {{ c.producto.nombre }}</span><span>{{ c.importe|dinero }}</span></div>
   {% endif %}

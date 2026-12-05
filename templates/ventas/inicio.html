@@ -79,7 +79,7 @@
       <p class="mmetodo">{{ venta.fecha|date:"d/m/Y H:i" }} · {{ venta.origen }} · {{ venta.metodo }}{% if venta.referencia %} (ref. {{ venta.referencia }}){% endif %} · atendió {{ venta.atendio }}{% if venta.mesera %} · cobró {{ venta.usuario.get_full_name|default:venta.usuario.get_username }}{% endif %}</p>
       <div class="tabla-caja" style="box-shadow:none">
         <table><tbody>
-          {% for l in venta.lineas.all %}<tr><td>{{ l.cantidad }} x {{ l.nombre }}</td><td class="num">{{ l.importe|dinero }}</td></tr>{% endfor %}
+          {% for l in venta.lineas.all %}<tr><td>{{ l.cantidad }} x {{ l.nombre }}{% if l.precio_cambiado %}<span class="marca-precio" title="Se cobró a otro precio">precio cambiado: {{ l.precio|dinero }} c/u<s>{{ l.precio_normal|dinero }}</s></span>{% endif %}</td><td class="num">{{ l.importe|dinero }}</td></tr>{% endfor %}
           <tr><td class="sub">Subtotal</td><td class="num">{{ venta.subtotal|dinero }}</td></tr>
           {% if venta.propina %}<tr><td class="sub">Propina legal</td><td class="num">{{ venta.propina|dinero }}</td></tr>{% endif %}
           {% if venta.itbis %}<tr><td class="sub">ITBIS</td><td class="num">{{ venta.itbis|dinero }}</td></tr>{% endif %}
